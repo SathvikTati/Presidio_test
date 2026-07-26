@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Email Analyzer</title>
+  <style>
+    :root {
+      --green: #1f9d55;
+      --green-dark: #167542;
+      --green-soft: #e9f7ef;
+      --ink: #1f2124;
+      --muted: #6b7075;
+      --line: #d7eadd;
+      --white: #ffffff;
+      --shadow: 0 10px 30px rgba(22, 117, 66, 0.10);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      color: var(--ink);
+      background: linear-gradient(160deg, #fff 0%, #f2fbf6 100%);
+      min-height: 100vh;
+    }
+
+    header {
+      background: var(--green);
+      color: var(--white);
+      padding: 22px 24px;
+      box-shadow: var(--shadow);
+    }
+    header .wrap { max-width: 1080px; margin: 0 auto; display: flex; align-items: center; gap: 14px; }
+    header .logo {
+      width: 42px; height: 42px; border-radius: 10px;
+      background: var(--white); color: var(--green);
+      display: grid; place-items: center; font-weight: 800; font-size: 20px;
+    }
+    header h1 { font-size: 20px; margin: 0; font-weight: 700; letter-spacing: .2px; }
+    header p { margin: 2px 0 0; font-size: 13px; opacity: .9; }
+    header .nav { margin-left: auto; display: flex; gap: 10px; }
+    header .nav a {
+      font-size: 13px; font-weight: 700; color: var(--white); text-decoration: none;
+      padding: 8px 14px; border-radius: 8px; border: 1px solid rgba(255,255,255,.5);
+    }
+    header .nav a.active { background: var(--white); color: var(--green); border-color: var(--white); }
+
+    main {
+      max-width: 1080px; margin: 26px auto; padding: 0 24px;
+      display: grid; grid-template-columns: 1fr 1fr; gap: 22px;
+    }
+    @media (max-width: 860px) { main { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--white);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+    .card h2 {
+      font-size: 15px; margin: 0; padding: 16px 20px;
+      border-bottom: 1px solid var(--line);
+      color: var(--green-dark);
+    }
+    .card .body { padding: 20px; }
+
+    label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+    textarea, input[type="file"] {
+      width: 100%; font-family: inherit; font-size: 14px;
+      border: 1px solid var(--line); border-radius: 10px; padding: 12px;
+      background: #f7fdf9; color: var(--ink);
+    }
+    textarea { min-height: 190px; resize: vertical; }
+    textarea:focus, input:focus { outline: 2px solid var(--green); border-color: var(--green); }
+    .hint { font-size: 12px; color: var(--muted); margin-top: 6px; }
+    .field { margin-bottom: 18px; }
+
+    button {
+      background: var(--green); color: var(--white); border: none;
+      padding: 13px 22px; border-radius: 10px; font-size: 15px; font-weight: 700;
+      cursor: pointer; transition: background .15s ease; width: 100%;
+    }
+    button:hover { background: var(--green-dark); }
+    button:disabled { opacity: .6; cursor: not-allowed; }
+
+    .empty { color: var(--muted); font-size: 14px; text-align: center; padding: 30px 10px; }
+
+    /* Analysis columns (one card per LLM call) */
+    .analysis { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 18px; }
+    @media (max-width: 620px) { .analysis { grid-template-columns: 1fr; } }
+    .acard { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+    .acard .top { padding: 10px 14px; font-size: 12px; font-weight: 800; letter-spacing: .4px; text-transform: uppercase; display: flex; align-items: center; gap: 8px; }
+    .acard.masked .top { background: var(--green-soft); color: var(--green-dark); }
+    .acard.unmasked .top { background: #fdecec; color: #a4161a; }
+    .acard .tag { font-size: 9px; padding: 2px 6px; border-radius: 4px; background: rgba(0,0,0,.08); letter-spacing: .3px; }
+    .acard .in { padding: 14px; }
+    .acard .modelline { font-size: 10px; color: var(--muted); margin-bottom: 8px; text-transform: none; letter-spacing: 0; font-weight: 600; }
+    .acard.best { border: 2px solid var(--green); box-shadow: 0 4px 14px rgba(31,157,85,.18); }
+    .acard .win { margin-left: auto; font-size: 9px; font-weight: 800; color: #fff; background: var(--green); padding: 2px 7px; border-radius: 999px; }
+
+    /* Judge verdict banner */
+    .verdict {
+      border: 1px solid #b7e2c8; background: var(--green-soft); border-left: 4px solid var(--green);
+      border-radius: 10px; padding: 12px 14px; font-size: 14px; margin-bottom: 18px;
+    }
+    .verdict.lost { border-color: #f5d9a8; background: #fff7ed; border-left-color: #d38a1a; }
+    .verdict .vh { font-weight: 800; color: var(--green-dark); margin-bottom: 6px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .verdict.lost .vh { color: #9a5b00; }
+    .verdict .vh .pick { font-size: 11px; background: var(--green); color: #fff; padding: 2px 8px; border-radius: 999px; font-weight: 700; }
+    .verdict .ctx { font-size: 11px; padding: 2px 9px; border-radius: 999px; font-weight: 800; }
+    .verdict .ctx.ok { background: #167542; color: #fff; }
+    .verdict .ctx.no { background: #d38a1a; color: #fff; }
+    .acard .summary { font-size: 14px; line-height: 1.5; margin-bottom: 12px; }
+    .sent { display: inline-block; border-radius: 999px; padding: 5px 12px; font-size: 12px; font-weight: 800; }
+    .sent-Positive { background: #e9f7ef; color: #167542; border: 1px solid #b7e2c8; }
+    .sent-Neutral  { background: #eef2f6; color: #556; border: 1px solid #cfd8e3; }
+    .sent-Negative { background: #fdecec; color: #a4161a; border: 1px solid #f3b4b4; }
+    .sent-reason { font-size: 12px; color: var(--muted); margin-top: 8px; }
+
+    .block { margin-bottom: 16px; }
+    .block .lbl { font-size: 11px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+    .block pre {
+      margin: 0; white-space: pre-wrap; word-break: break-word;
+      background: #f6faf7; border: 1px solid var(--line); border-radius: 8px;
+      padding: 12px; font-size: 13px; max-height: 220px; overflow: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    /* Attachments */
+    .attach { border: 1px solid var(--line); border-radius: 12px; padding: 14px; margin-bottom: 14px; background: #fbfefc; }
+    .attach .head { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+    .attach .kind { font-size: 10px; font-weight: 800; letter-spacing: .5px; text-transform: uppercase; padding: 3px 8px; border-radius: 6px; background: var(--green); color: #fff; }
+    .attach .kind.pdf { background: var(--green-dark); }
+    .attach .kind.other { background: var(--muted); }
+    .attach .name { font-size: 13px; font-weight: 700; word-break: break-all; }
+    .attach a.view { margin-left: auto; font-size: 12px; color: var(--green-dark); text-decoration: none; font-weight: 700; white-space: nowrap; }
+    .attach img.preview { max-width: 100%; max-height: 260px; border-radius: 8px; border: 1px solid var(--line); display: block; margin-bottom: 12px; }
+    .attach .imglbl { font-size: 10px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+    .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    @media (max-width: 560px) { .cols { grid-template-columns: 1fr; } }
+
+    .notice {
+      border-radius: 10px; padding: 14px 16px; font-size: 14px; font-weight: 600;
+      display: flex; gap: 10px; align-items: flex-start; margin-bottom: 16px;
+    }
+    .notice.warn { background: #fff7ed; border: 1px solid #f5d9a8; color: #9a5b00; }
+    .notice.error { background: #fdecec; border: 1px solid #f3b4b4; color: #a4161a; }
+
+    .spinner {
+      width: 16px; height: 16px; border: 2px solid rgba(255,255,255,.5);
+      border-top-color: #fff; border-radius: 50%; display: inline-block;
+      animation: spin .7s linear infinite; vertical-align: -3px; margin-right: 8px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    footer { text-align: center; color: var(--muted); font-size: 12px; padding: 10px 0 30px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <div class="logo">@</div>
+      <div>
+        <h1>AI Email Analyzer</h1>
+        <p>Summary &amp; sentiment — compared with and without PII masking.</p>
+      </div>
+      <nav class="nav">
+        <a href="/">Tickets</a>
+        <a href="/email" class="active">Email</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <!-- Input -->
+    <section class="card">
+      <h2>Analyze an email</h2>
+      <div class="body">
+        <form id="form">
+          <div class="field">
+            <label for="email_body">Email body <span style="color:var(--green)">*</span></label>
+            <textarea id="email_body" name="email_body" placeholder="Paste the email body here…"></textarea>
+            <div class="hint">Greetings, single words, or fewer than 5 meaningful words are rejected. Text from attachments counts too.</div>
+          </div>
+
+          <div class="field">
+            <label for="files">Attachments (optional)</label>
+            <input type="file" id="files" name="files" multiple accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg" />
+            <div class="hint">PDFs are read and images (PNG/JPG/JPEG) are OCR'd. Files are saved and shown below.</div>
+          </div>
+
+          <button type="submit" id="submit">Analyze email</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- Output -->
+    <section class="card">
+      <h2>Result</h2>
+      <div class="body" id="result">
+        <div class="empty">Submit an email to see the analysis here.</div>
+      </div>
+    </section>
+  </main>
+
+  <footer>Each email is analyzed on masked and raw text, across every configured model (Ollama, and OpenAI if enabled), so you can compare.</footer>
+
+  <script>
+    const form = document.getElementById("form");
+    const submitBtn = document.getElementById("submit");
+    const resultEl = document.getElementById("result");
+
+    const esc = (s) =>
+      String(s ?? "").replace(/[&<>"']/g, (c) =>
+        ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const text = document.getElementById("email_body").value;
+      const files = document.getElementById("files").files;
+      if (!text.trim() && files.length === 0) {
+        renderNotice("error", "Please enter the email body or attach a file.");
+        return;
+      }
+
+      const data = new FormData();
+      data.append("email_body", text);
+      for (const f of files) data.append("files", f);
+
+      setLoading(true);
+      try {
+        const res = await fetch("/analyze-email", { method: "POST", body: data });
+        const json = await res.json();
+        if (!res.ok) {
+          renderNotice("error", json.detail || "Request failed (" + res.status + ").");
+        } else {
+          renderResult(json);
+        }
+      } catch (err) {
+        renderNotice("error", "Could not reach the server: " + err.message);
+      } finally {
+        setLoading(false);
+      }
+    });
+
+    function setLoading(on) {
+      submitBtn.disabled = on;
+      submitBtn.innerHTML = on ? '<span class="spinner"></span>Analyzing…' : "Analyze email";
+    }
+
+    function renderNotice(kind, msg) {
+      resultEl.innerHTML = `<div class="notice ${kind}"><span>${kind === "error" ? "⛔" : "ℹ️"}</span><span>${esc(msg)}</span></div>`;
+    }
+
+    function block(label, value) {
+      if (!value) return "";
+      return `<div class="block"><div class="lbl">${esc(label)}</div><pre>${esc(value)}</pre></div>`;
+    }
+
+    function analysisCard(r, bestLabel) {
+      const a = r.analysis || {};
+      const s = esc(a.sentiment);
+      const kind = r.masked ? "masked" : "unmasked";
+      const tag = r.masked ? "MASKED" : "RAW";
+      const isBest = bestLabel && r.label === bestLabel;
+      const win = isBest ? `<span class="win">★ best</span>` : "";
+      return `<div class="acard ${kind}${isBest ? " best" : ""}">
+        <div class="top">${esc(r.provider)} <span class="tag">${tag}</span>${win}</div>
+        <div class="in">
+          <div class="modelline">${esc(r.model)}</div>
+          <div class="summary">${esc(a.summary)}</div>
+          <span class="sent sent-${s}">${s}</span>
+          <div class="sent-reason">${esc(a.sentiment_reason || "")}</div>
+        </div>
+      </div>`;
+    }
+
+    function verdictBanner(cmp) {
+      if (!cmp) return "";
+      const preserved = cmp.context_preserved;
+      const ctx = preserved
+        ? `<span class="ctx ok">✓ Context preserved without PII</span>`
+        : `<span class="ctx no">✗ Masking lost some context</span>`;
+      return `<div class="verdict${preserved ? "" : " lost"}">
+        <div class="vh">Judge verdict ${ctx}<span class="pick">Best: ${esc(cmp.best_label)}</span></div>
+        <div>${esc(cmp.verdict)}</div>
+      </div>`;
+    }
+
+    function renderAttachments(list) {
+      if (!list || !list.length) return "";
+      let html = `<div class="block"><div class="lbl">Attachments (${list.length})</div></div>`;
+      for (const a of list) {
+        const isImg = a.kind === "image";
+        let preview = "";
+        if (isImg) {
+          if (a.redacted_url) {
+            preview = `<div class="cols">
+              <div><div class="imglbl">Raw</div><img class="preview" src="${esc(a.url)}" alt="${esc(a.filename)}" /></div>
+              <div><div class="imglbl">Redacted</div><img class="preview" src="${esc(a.redacted_url)}" alt="redacted ${esc(a.filename)}" /></div>
+            </div>`;
+          } else {
+            preview = `<img class="preview" src="${esc(a.url)}" alt="${esc(a.filename)}" />`;
+          }
+        }
+        const textCols = a.extracted_text
+          ? `<div class="cols">
+               ${block("Extracted (raw)", a.extracted_text)}
+               ${block("Extracted (masked)", a.masked_text || "—")}
+             </div>`
+          : `<div class="hint">No text could be extracted from this file.</div>`;
+        html += `
+          <div class="attach">
+            <div class="head">
+              <span class="kind ${esc(a.kind)}">${esc(a.kind)}</span>
+              <span class="name">${esc(a.filename)}</span>
+              <a class="view" href="${esc(a.url)}" target="_blank" rel="noopener">Open raw ↗</a>
+            </div>
+            ${preview}
+            ${textCols}
+          </div>`;
+      }
+      return html;
+    }
+
+    function renderResult(j) {
+      let html = "";
+
+      if (!j.processable) {
+        html += `<div class="notice warn"><span>⚠️</span><span>${esc(j.message || "Email cannot be processed.")}</span></div>`;
+      } else {
+        const best = j.comparison ? j.comparison.best_label : null;
+        html += verdictBanner(j.comparison);
+        const cards = (j.analyses || []).map((r) => analysisCard(r, best)).join("");
+        html += `<div class="analysis">${cards}</div>`;
+        html += block("Masked email text (sent to the model)", j.masked_text);
+      }
+
+      html += renderAttachments(j.attachments);
+      html += block("Combined extracted text (raw)", j.extracted_text);
+      html += block("Original email body", j.original_text);
+      resultEl.innerHTML = html;
+    }
+  </script>
+</body>
+</html>

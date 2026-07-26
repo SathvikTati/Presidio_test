@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Ticket Analyzer</title>
+  <style>
+    :root {
+      --red: #d32029;
+      --red-dark: #a4161a;
+      --red-soft: #fdecec;
+      --ink: #1f2124;
+      --muted: #6b7075;
+      --line: #eadcdc;
+      --white: #ffffff;
+      --shadow: 0 10px 30px rgba(164, 22, 26, 0.10);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      color: var(--ink);
+      background: linear-gradient(160deg, #fff 0%, #fff5f5 100%);
+      min-height: 100vh;
+    }
+
+    header {
+      background: var(--red);
+      color: var(--white);
+      padding: 22px 24px;
+      box-shadow: var(--shadow);
+    }
+    header .wrap { max-width: 1080px; margin: 0 auto; display: flex; align-items: center; gap: 14px; }
+    header .logo {
+      width: 42px; height: 42px; border-radius: 10px;
+      background: var(--white); color: var(--red);
+      display: grid; place-items: center; font-weight: 800; font-size: 20px;
+    }
+    header h1 { font-size: 20px; margin: 0; font-weight: 700; letter-spacing: .2px; }
+    header p { margin: 2px 0 0; font-size: 13px; opacity: .9; }
+    header .nav { margin-left: auto; display: flex; gap: 10px; }
+    header .nav a {
+      font-size: 13px; font-weight: 700; color: var(--white); text-decoration: none;
+      padding: 8px 14px; border-radius: 8px; border: 1px solid rgba(255,255,255,.5);
+    }
+    header .nav a.active { background: var(--white); color: var(--red); border-color: var(--white); }
+
+    main {
+      max-width: 1080px; margin: 26px auto; padding: 0 24px;
+      display: grid; grid-template-columns: 1fr 1fr; gap: 22px;
+    }
+    @media (max-width: 860px) { main { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--white);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+    .card h2 {
+      font-size: 15px; margin: 0; padding: 16px 20px;
+      border-bottom: 1px solid var(--line);
+      color: var(--red-dark);
+    }
+    .card .body { padding: 20px; }
+
+    label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+    textarea, input[type="file"] {
+      width: 100%; font-family: inherit; font-size: 14px;
+      border: 1px solid var(--line); border-radius: 10px; padding: 12px;
+      background: #fffafa; color: var(--ink);
+    }
+    textarea { min-height: 170px; resize: vertical; }
+    textarea:focus, input:focus { outline: 2px solid var(--red); border-color: var(--red); }
+    .hint { font-size: 12px; color: var(--muted); margin-top: 6px; }
+    .field { margin-bottom: 18px; }
+
+    button {
+      background: var(--red); color: var(--white); border: none;
+      padding: 13px 22px; border-radius: 10px; font-size: 15px; font-weight: 700;
+      cursor: pointer; transition: background .15s ease; width: 100%;
+    }
+    button:hover { background: var(--red-dark); }
+    button:disabled { opacity: .6; cursor: not-allowed; }
+
+    .empty { color: var(--muted); font-size: 14px; text-align: center; padding: 30px 10px; }
+
+    .badges { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 18px; }
+    .badge {
+      border-radius: 999px; padding: 6px 14px; font-size: 13px; font-weight: 700;
+      border: 1px solid var(--line); background: var(--red-soft); color: var(--red-dark);
+    }
+    .badge .k { font-weight: 600; opacity: .7; margin-right: 6px; text-transform: uppercase; font-size: 10px; letter-spacing: .5px; }
+
+    .prio-Critical { background: var(--red); color: #fff; border-color: var(--red); }
+    .prio-High { background: #ffe0e0; color: var(--red-dark); border-color: #f3b4b4; }
+    .prio-Medium { background: #fff3e0; color: #a15c00; border-color: #f2d5a8; }
+    .prio-Low { background: #eef7ee; color: #2f6f2f; border-color: #cfe6cf; }
+
+    .reason {
+      background: var(--red-soft); border-left: 4px solid var(--red);
+      padding: 12px 14px; border-radius: 8px; font-size: 14px; margin-bottom: 18px;
+    }
+
+    .block { margin-bottom: 16px; }
+    .block .lbl { font-size: 11px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+    .block pre {
+      margin: 0; white-space: pre-wrap; word-break: break-word;
+      background: #fafafa; border: 1px solid var(--line); border-radius: 8px;
+      padding: 12px; font-size: 13px; max-height: 220px; overflow: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    /* Attachments */
+    .attach { border: 1px solid var(--line); border-radius: 12px; padding: 14px; margin-bottom: 14px; background: #fffdfd; }
+    .attach .head { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+    .attach .kind { font-size: 10px; font-weight: 800; letter-spacing: .5px; text-transform: uppercase; padding: 3px 8px; border-radius: 6px; background: var(--red); color: #fff; }
+    .attach .kind.pdf { background: var(--red-dark); }
+    .attach .kind.other { background: var(--muted); }
+    .attach .name { font-size: 13px; font-weight: 700; word-break: break-all; }
+    .attach a.view { margin-left: auto; font-size: 12px; color: var(--red-dark); text-decoration: none; font-weight: 700; white-space: nowrap; }
+    .attach img.preview { max-width: 100%; max-height: 260px; border-radius: 8px; border: 1px solid var(--line); display: block; margin-bottom: 12px; }
+    .attach .imglbl { font-size: 10px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+    .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    @media (max-width: 560px) { .cols { grid-template-columns: 1fr; } }
+
+    .notice {
+      border-radius: 10px; padding: 14px 16px; font-size: 14px; font-weight: 600;
+      display: flex; gap: 10px; align-items: flex-start; margin-bottom: 16px;
+    }
+    .notice.warn { background: #fff7ed; border: 1px solid #f5d9a8; color: #9a5b00; }
+    .notice.error { background: var(--red-soft); border: 1px solid #f3b4b4; color: var(--red-dark); }
+
+    .spinner {
+      width: 16px; height: 16px; border: 2px solid rgba(255,255,255,.5);
+      border-top-color: #fff; border-radius: 50%; display: inline-block;
+      animation: spin .7s linear infinite; vertical-align: -3px; margin-right: 8px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    footer { text-align: center; color: var(--muted); font-size: 12px; padding: 10px 0 30px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <div class="logo">AI</div>
+      <div>
+        <h1>AI Ticket Analyzer</h1>
+        <p>PII is masked before anything reaches the model.</p>
+      </div>
+      <nav class="nav">
+        <a href="/" class="active">Tickets</a>
+        <a href="/email">Email</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <!-- Input -->
+    <section class="card">
+      <h2>Submit a ticket</h2>
+      <div class="body">
+        <form id="form">
+          <div class="field">
+            <label for="ticket_text">Ticket text <span style="color:var(--red)">*</span></label>
+            <textarea id="ticket_text" name="ticket_text" placeholder="Describe the issue in detail…"></textarea>
+            <div class="hint">Greetings, single words, or fewer than 5 meaningful words are rejected. Text from attachments counts too.</div>
+          </div>
+
+          <div class="field">
+            <label for="files">Attachments (optional)</label>
+            <input type="file" id="files" name="files" multiple accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg" />
+            <div class="hint">PDFs are read and images (PNG/JPG/JPEG) are OCR'd. Files are saved and shown below; only masked text is sent to the model.</div>
+          </div>
+
+          <button type="submit" id="submit">Analyze ticket</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- Output -->
+    <section class="card">
+      <h2>Result</h2>
+      <div class="body" id="result">
+        <div class="empty">Submit a ticket to see the classification here.</div>
+      </div>
+    </section>
+  </main>
+
+  <footer>Local &amp; private — raw files stay on disk; only masked text is sent to Ollama.</footer>
+
+  <script>
+    const form = document.getElementById("form");
+    const submitBtn = document.getElementById("submit");
+    const resultEl = document.getElementById("result");
+
+    const esc = (s) =>
+      String(s ?? "").replace(/[&<>"']/g, (c) =>
+        ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const text = document.getElementById("ticket_text").value;
+      const files = document.getElementById("files").files;
+      if (!text.trim() && files.length === 0) {
+        renderNotice("error", "Please enter ticket text or attach a file.");
+        return;
+      }
+
+      const data = new FormData();
+      data.append("ticket_text", text);
+      for (const f of files) data.append("files", f);
+
+      setLoading(true);
+      try {
+        const res = await fetch("/analyze", { method: "POST", body: data });
+        const json = await res.json();
+        if (!res.ok) {
+          renderNotice("error", json.detail || "Request failed (" + res.status + ").");
+        } else {
+          renderResult(json);
+        }
+      } catch (err) {
+        renderNotice("error", "Could not reach the server: " + err.message);
+      } finally {
+        setLoading(false);
+      }
+    });
+
+    function setLoading(on) {
+      submitBtn.disabled = on;
+      submitBtn.innerHTML = on ? '<span class="spinner"></span>Analyzing…' : "Analyze ticket";
+    }
+
+    function renderNotice(kind, msg) {
+      resultEl.innerHTML = `<div class="notice ${kind}"><span>${kind === "error" ? "⛔" : "ℹ️"}</span><span>${esc(msg)}</span></div>`;
+    }
+
+    function block(label, value) {
+      if (!value) return "";
+      return `<div class="block"><div class="lbl">${esc(label)}</div><pre>${esc(value)}</pre></div>`;
+    }
+
+    function renderAttachments(list) {
+      if (!list || !list.length) return "";
+      let html = `<div class="block"><div class="lbl">Attachments (${list.length})</div></div>`;
+      for (const a of list) {
+        const isImg = a.kind === "image";
+        let preview = "";
+        if (isImg) {
+          if (a.redacted_url) {
+            preview = `<div class="cols">
+              <div><div class="imglbl">Raw</div><img class="preview" src="${esc(a.url)}" alt="${esc(a.filename)}" /></div>
+              <div><div class="imglbl">Redacted</div><img class="preview" src="${esc(a.redacted_url)}" alt="redacted ${esc(a.filename)}" /></div>
+            </div>`;
+          } else {
+            preview = `<img class="preview" src="${esc(a.url)}" alt="${esc(a.filename)}" />`;
+          }
+        }
+        const textCols = a.extracted_text
+          ? `<div class="cols">
+               ${block("Extracted (raw)", a.extracted_text)}
+               ${block("Extracted (masked)", a.masked_text || "—")}
+             </div>`
+          : `<div class="hint">No text could be extracted from this file.</div>`;
+        html += `
+          <div class="attach">
+            <div class="head">
+              <span class="kind ${esc(a.kind)}">${esc(a.kind)}</span>
+              <span class="name">${esc(a.filename)}</span>
+              <a class="view" href="${esc(a.url)}" target="_blank" rel="noopener">Open raw ↗</a>
+            </div>
+            ${preview}
+            ${textCols}
+          </div>`;
+      }
+      return html;
+    }
+
+    function renderResult(j) {
+      let html = "";
+
+      if (!j.processable) {
+        html += `<div class="notice warn"><span>⚠️</span><span>${esc(j.message || "Ticket cannot be processed.")}</span></div>`;
+      } else {
+        const c = j.classification || {};
+        html += `<div class="badges">
+          <span class="badge"><span class="k">Category</span>${esc(c.category)}</span>
+          <span class="badge prio-${esc(c.priority)}"><span class="k">Priority</span>${esc(c.priority)}</span>
+          <span class="badge"><span class="k">Sentiment</span>${esc(c.sentiment)}</span>
+          <span class="badge"><span class="k">Team</span>${esc(c.assigned_team)}</span>
+        </div>`;
+        if (c.reason) html += `<div class="reason"><b>Why:</b> ${esc(c.reason)}</div>`;
+        html += block("Combined masked text (sent to model)", j.masked_text);
+      }
+
+      html += renderAttachments(j.attachments);
+      html += block("Combined extracted text (raw)", j.extracted_text);
+      html += block("Original ticket text", j.original_text);
+      resultEl.innerHTML = html;
+    }
+  </script>
+</body>
+</html>

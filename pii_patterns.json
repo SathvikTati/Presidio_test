@@ -1,0 +1,59 @@
+{
+  "_comment": "Controls what Microsoft Presidio detects and how it is masked. Edit this file to add/remove masks - no code changes needed. Restart the server to apply.",
+
+  "language": "en",
+
+  "_score_threshold_comment": "Detections scoring below this (0..1) are ignored. Lower = mask more (risk false positives). Higher = mask less.",
+  "score_threshold": 0.3,
+
+  "_entities_comment": "Entity type -> placeholder token. The KEY is what Presidio detects; the VALUE is what it is replaced with. Remove a line to stop masking that entity. Keys may be built-in Presidio entities OR the 'entity' of a custom recognizer below.",
+  "entities": {
+    "PERSON": "<PERSON>",
+    "EMAIL_ADDRESS": "<EMAIL>",
+    "PHONE_NUMBER": "<PHONE>",
+    "IP_ADDRESS": "<IP_ADDRESS>",
+    "LOCATION": "<LOCATION>",
+    "CREDIT_CARD": "<CREDIT_CARD>",
+    "US_SSN": "<SSN>",
+    "IBAN_CODE": "<IBAN>",
+    "US_BANK_NUMBER": "<BANK_ACCOUNT>",
+    "URL": "<URL>",
+    "DATE_TIME": "<DATE_TIME>",
+    "IN_PAN": "<PAN>",
+    "IN_AADHAAR": "<AADHAAR>",
+    "API_KEY": "<API_KEY>"
+  },
+
+  "_custom_recognizers_comment": "Regex-based recognizers added on top of Presidio's built-ins. 'entity' should also appear in 'entities' above so it gets a placeholder. 'context' words nearby boost the score. Adding a recognizer for a built-in entity (e.g. US_SSN) strengthens detection.",
+  "custom_recognizers": [
+    {
+      "entity": "US_SSN",
+      "patterns": [
+        { "name": "ssn-dashed", "regex": "\\b\\d{3}-\\d{2}-\\d{4}\\b", "score": 0.85 },
+        { "name": "ssn-spaced", "regex": "\\b\\d{3}\\s\\d{2}\\s\\d{4}\\b", "score": 0.75 }
+      ],
+      "context": ["ssn", "social", "security"]
+    },
+    {
+      "entity": "IN_PAN",
+      "patterns": [
+        { "name": "pan", "regex": "\\b[A-Z]{5}[0-9]{4}[A-Z]\\b", "score": 0.85 }
+      ],
+      "context": ["pan", "permanent account number"]
+    },
+    {
+      "entity": "IN_AADHAAR",
+      "patterns": [
+        { "name": "aadhaar", "regex": "\\b\\d{4}\\s?\\d{4}\\s?\\d{4}\\b", "score": 0.6 }
+      ],
+      "context": ["aadhaar", "aadhar", "uid"]
+    },
+    {
+      "entity": "API_KEY",
+      "patterns": [
+        { "name": "api-key", "regex": "\\b(?:sk|pk|api|key|token)[-_][A-Za-z0-9_-]{16,}\\b", "score": 0.7 }
+      ],
+      "context": ["api", "key", "token", "secret", "bearer"]
+    }
+  ]
+}

@@ -244,6 +244,7 @@ All settings live in `.env` (copied from `.env.example`) and are read with the
 | ------------------------------- | ------------------------ | ------------------------------------------------------ |
 | `TICKET_APP_NAME`               | `AI Ticket Analyzer`     | Service name shown in docs/logs.                       |
 | `TICKET_LOG_LEVEL`              | `INFO`                   | Logging level (`DEBUG`, `INFO`, `WARNING`, …).         |
+| `TICKET_LLM_PROVIDER`           | `ollama`                 | Active LLM: `ollama` (local) or `openai` (hosted).     |
 | `TICKET_OLLAMA_BASE_URL`        | `http://localhost:11434` | Ollama server URL.                                     |
 | `TICKET_OLLAMA_MODEL`           | `llama3.1:8b`            | Model used for classification.                         |
 | `TICKET_OLLAMA_TEMPERATURE`     | `0.0`                    | Sampling temperature (0 = deterministic).              |
@@ -263,6 +264,29 @@ All settings live in `.env` (copied from `.env.example`) and are read with the
 | `TICKET_ENABLE_PDF_OCR`         | `true`                   | OCR scanned / image-only PDF pages.                    |
 | `TICKET_PDF_OCR_MIN_CHARS`      | `15`                     | Pages with fewer text-layer chars are OCR'd.           |
 | `TICKET_PDF_OCR_DPI`            | `200`                    | Render resolution for PDF-page OCR.                    |
+
+### Switching between Ollama and OpenAI
+
+Set `TICKET_LLM_PROVIDER` in [.env](.env) and restart (`./run.sh`):
+
+```bash
+# Local (default) — everything stays on your machine
+TICKET_LLM_PROVIDER=ollama
+
+# Hosted OpenAI — also set an API key (and model)
+TICKET_LLM_PROVIDER=openai
+TICKET_OPENAI_API_KEY=sk-...your-key...
+TICKET_OPENAI_MODEL=gpt-4o-mini
+```
+
+The selected provider drives **both** flows: the ticket classifier and the
+email analyzer (masked + unmasked passes and the judge). If `openai` is selected
+but no key is set, the app logs a warning and falls back to Ollama. `run.sh`
+prints the active provider on startup.
+
+> With OpenAI (hosted), the email flow's **unmasked** pass runs only if
+> `TICKET_OPENAI_ALLOW_UNMASKED=true`; otherwise only masked text is sent. The
+> ticket flow always sends masked text, so it is private on either provider.
 
 ## Customising what gets masked (`pii_patterns.json`)
 

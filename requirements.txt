@@ -1,0 +1,33 @@
+# ── Web framework ──────────────────────────────────────────────────────────
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+python-multipart==0.0.20
+
+# ── Configuration & validation ───────────────────────────────────────────────
+pydantic==2.13.4
+pydantic-settings==2.7.1
+
+# ── PII detection / masking ──────────────────────────────────────────────────
+presidio-analyzer==2.2.364
+presidio-anonymizer==2.2.364
+# Redacts PII directly on images (draws boxes over detected regions).
+# Pulls in OpenCV; also uses the Tesseract engine (see below).
+presidio-image-redactor==0.0.60
+spacy==3.8.14
+# spaCy English model (install separately, see README):
+#   python -m spacy download en_core_web_lg
+
+# ── Document / image handling ────────────────────────────────────────────────
+pdfplumber==0.11.5
+Pillow==11.1.0
+# Renders image-only / scanned PDF pages so they can be OCR'd (no system deps).
+pymupdf==1.25.2
+# Image OCR. Requires the Tesseract engine installed on the system:
+#   macOS:  brew install tesseract
+#   Ubuntu: sudo apt-get install tesseract-ocr
+pytesseract==0.3.13
+
+# ── LLM communication ────────────────────────────────────────────────────────
+requests==2.34.2
+# Optional second provider for the email comparison (only used if a key is set).
+openai>=1.40,<2
